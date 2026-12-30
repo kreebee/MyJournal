@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Journal — make my alert keys</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:30px auto;padding:0 16px;color:#2F4A2E;background:#FFF7EE;line-height:1.5}
+h1{font-size:22px}button{background:#5E7C57;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px;cursor:pointer}
+.box{background:#fff;border:1px solid #EADFCB;border-radius:12px;padding:12px 14px;margin:12px 0}
+code{display:block;word-break:break-all;background:#FFF4DC;border-radius:8px;padding:8px;margin:6px 0;font-size:13px}
+.warn{color:#B44A3A;font-weight:700}small{color:#6B7A63}
+</style></head><body>
+<h1>📓 My Journal — make my alert keys</h1>
+<p>Press the button. Your browser makes three secret codes <b>on this computer only</b> — nothing is sent anywhere. Keep this page open while you copy them.</p>
+<p><button id="go">Make my keys</button></p>
+<div id="out" hidden>
+ <div class="box"><b>1. Public key</b> <small>→ goes into <b>config.js</b> as VAPID_PUBLIC_KEY, and into Supabase secret VAPID_PUBLIC</small><code id="pub"></code></div>
+ <div class="box"><b>2. Private key</b> <small>→ Supabase secret VAPID_PRIVATE only</small><code id="priv"></code><div class="warn">Never put this one in config.js or on GitHub.</div></div>
+ <div class="box"><b>3. Cron secret</b> <small>→ Supabase secret CRON_SECRET, and the same text in the Part 2 SQL</small><code id="cron"></code></div>
+ <p><small>If you close this page, just press the button again to make new keys — but then you must update all the places above.</small></p>
+</div>
+<script>
+const b64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const un=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");s+="=".repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+document.getElementById("go").onclick=async()=>{
+  const kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  const j=await crypto.subtle.exportKey("jwk",kp.privateKey);
+  const pub=new Uint8Array(65);pub[0]=4;pub.set(un(j.x),1);pub.set(un(j.y),33);
+  document.getElementById("pub").textContent=b64u(pub);
+  document.getElementById("priv").textContent=j.d;
+  const r=crypto.getRandomValues(new Uint8Array(24));
+  document.getElementById("cron").textContent=Array.from(r,x=>x.toString(16).padStart(2,"0")).join("");
+  document.getElementById("out").hidden=false;
+};
+</script></body></html>
